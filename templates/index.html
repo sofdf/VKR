@@ -1,0 +1,580 @@
+{% extends "base.html" %}
+
+{% block title %}Визуальная новелла - Главная{% endblock %}
+
+{% block content %}
+<div class="start-screen">
+    <div class="main-menu">
+        <!-- Фоновое изображение как на фото -->
+        <div class="menu-background" style="background-image: url('{{ url_for('static', filename='images/main_menu.jpg') }}');"></div>
+
+        <!-- Градиентная маска для лучшей читаемости -->
+        <div class="menu-overlay"></div>
+
+        <!-- Контент меню -->
+        <div class="menu-content">
+            <!-- Логотип/Заголовок игры -->
+            <div class="game-title">
+                <h1>ТУТ БУДЕТ НАЗВАНИЕ</h1>
+                <h2>ТУТ БУДЕТ НАЗВАНИЕ</h2>
+                <div class="game-subtitle">-Conclusion-</div>
+            </div>
+
+            <!-- Основное меню -->
+            <div class="menu-options">
+                <div class="menu-section">
+                    <h3 class="menu-section-title"><i class="fas fa-play-circle"></i> Игра</h3>
+                    <button onclick="startNewGame()" class="menu-option">
+                        <i class="fas fa-plus-circle"></i>
+                        <span>Новая игра</span>
+                    </button>
+                    <button onclick="showLoadModal()" class="menu-option">
+                        <i class="fas fa-folder-open"></i>
+                        <span>Загрузить игру</span>
+                    </button>
+                </div>
+
+                <div class="menu-section">
+                    <h3 class="menu-section-title"><i class="fas fa-cog"></i> Настройки</h3>
+                    <button onclick="toggleSound()" class="menu-option" id="sound-button">
+                        <i class="fas fa-volume-up" id="sound-icon"></i>
+                        <span id="sound-text">Звук: Вкл</span>
+                    </button>
+                    <button onclick="showThemeModal()" class="menu-option">
+                        <i class="fas fa-palette"></i>
+                        <span>Внешний вид</span>
+                    </button>
+                </div>
+
+                <div class="menu-section">
+                    <h3 class="menu-section-title"><i class="fas fa-info-circle"></i> Информация</h3>
+                    <button onclick="showAuthorsModal()" class="menu-option">
+                        <i class="fas fa-heart"></i>
+                        <span>Авторы</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Нижняя панель с информацией -->
+            <div class="menu-footer">
+                <div class="version-info">
+                    <i class="fas fa-star"></i>
+                    <span>ver1-05</span>
+                </div>
+                <div class="copyright">
+                    ©2026
+                </div>
+                <div class="quick-stats">
+                    <span><i class="fas fa-save"></i> Сохранений: <span id="save-count">0</span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно для новой игры (только имя игрока) -->
+<div id="new-game-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-plus-circle"></i> Новая игра</h3>
+            <button class="close-modal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="new-game-form" action="{{ url_for('start_game') }}" method="POST">
+                <div class="form-group">
+                    <label for="player-name"><i class="fas fa-user"></i> Ваше имя</label>
+                    <input type="text" id="player-name" name="player_name"
+                           placeholder="Введите ваше имя" required
+                           maxlength="20">
+                    <small class="form-hint">Введите имя вашего персонажа в игре</small>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary close-modal">Отмена</button>
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-play"></i> Начать игру
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно авторов -->
+<div id="authors-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-heart"></i> Авторы проекта</h3>
+            <button class="close-modal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="author-info">
+                <div class="author-avatar">
+                    <i class="fas fa-user-tie"></i>
+                </div>
+                <h3 id="author-name">Алешина София Сергеевна</h3>
+                <p class="author-role">Разработчик и дизайнер</p>
+
+                <div class="author-details">
+                    <div class="detail-item">
+                        <h4><i class="fas fa-code"></i> Технологии:</h4>
+                        <p>Python, Flask, JavaScript, HTML/CSS, ИИ</p>
+                    </div>
+
+                    <div class="detail-item">
+                        <h4><i class="fas fa-project-diagram"></i> Проект:</h4>
+                        <p>Визуальная новелла с ИИ</p>
+                    </div>
+
+                    <div class="detail-item">
+                        <h4><i class="fas fa-calendar-alt"></i> Год:</h4>
+                        <p id="author-year">2026</p>
+                    </div>
+
+                    <div class="detail-item">
+                        <h4><i class="fas fa-info-circle"></i> Версия:</h4>
+                        <p>1.05</p>
+                    </div>
+                </div>
+
+                <div class="contact-info">
+                    <h4><i class="fas fa-envelope"></i> Контактная информация:</h4>
+                    <p>s.s.aleshina@edu.mtuci.ru</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно выбора темы -->
+<div id="theme-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-palette"></i> Выбор темы</h3>
+            <button class="close-modal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="theme-selection">
+                <div class="theme-option" onclick="selectTheme('dark')">
+                    <div class="theme-preview dark-theme-preview">
+                        <div class="theme-example">
+                            <div class="example-header"></div>
+                            <div class="example-content"></div>
+                            <div class="example-footer"></div>
+                        </div>
+                    </div>
+                    <h4>Темная тема</h4>
+                    <p>Классическая тема для ночной игры</p>
+                </div>
+
+                <div class="theme-option" onclick="selectTheme('light')">
+                    <div class="theme-preview light-theme-preview">
+                        <div class="theme-example">
+                            <div class="example-header"></div>
+                            <div class="example-content"></div>
+                            <div class="example-footer"></div>
+                        </div>
+                    </div>
+                    <h4>Светлая тема</h4>
+                    <p>Светлая тема для дневной игры</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Аудио элемент для фоновой музыки -->
+<audio id="background-music" loop preload="none">
+    <source src="{{ url_for('serve_powder_snow_piano') }}" type="audio/mpeg">
+    Ваш браузер не поддерживает аудио элемент.
+</audio>
+
+<!-- Скрытая кнопка для теста аудио -->
+<button id="audio-test-btn" style="display: none;" onclick="testAudio()">Тест аудио</button>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Глобальные переменные для управления звуком
+    let soundEnabled = true;
+    let backgroundMusic = null;
+    let userInteracted = false;
+    let audioInitialized = false;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('🎮 Страница загружена');
+
+        // Инициализация аудио элемента
+        backgroundMusic = document.getElementById('background-music');
+
+        if (backgroundMusic) {
+            console.log('🔊 Аудио элемент найден');
+
+            // Устанавливаем громкость
+            backgroundMusic.volume = 0.3;
+
+            // Отключаем предзагрузку для избежания ошибки 416
+            backgroundMusic.preload = 'none';
+
+            // Добавляем обработчики событий для отладки
+            backgroundMusic.addEventListener('error', function(e) {
+                console.error('❌ Ошибка загрузки аудио:', e);
+                if (backgroundMusic.error) {
+                    console.error('Код ошибки:', backgroundMusic.error.code);
+                    console.error('Сообщение:', backgroundMusic.error.message);
+
+                    // Показываем пользователю
+                    if (backgroundMusic.error.code === 4) {
+                        showNotification('Ошибка загрузки аудио файла. Проверьте формат MP3', 'error');
+                    }
+                }
+            });
+
+            backgroundMusic.addEventListener('loadeddata', function() {
+                console.log('✅ Аудио файл загружен');
+                console.log('Длительность:', backgroundMusic.duration.toFixed(1), 'сек');
+                audioInitialized = true;
+            });
+
+            backgroundMusic.addEventListener('canplaythrough', function() {
+                console.log('🎵 Аудио готово к воспроизведению');
+            });
+
+            backgroundMusic.addEventListener('play', function() {
+                console.log('▶️ Воспроизведение начато');
+            });
+
+            backgroundMusic.addEventListener('pause', function() {
+                console.log('⏸️ Воспроизведение приостановлено');
+            });
+
+            // Загружаем аудио только после взаимодействия
+            console.log('📥 Аудио файл не загружен (ждем взаимодействия)');
+        } else {
+            console.error('❌ Аудио элемент не найден!');
+        }
+
+        // Загрузка настроек
+        loadSettings();
+
+        // Загрузка количества сохранений
+        loadSaveCount();
+
+        // Обработка клика по "Новая игра"
+        document.querySelectorAll('.menu-option')[0].addEventListener('click', function(e) {
+            e.preventDefault();
+            userInteracted = true;
+            startNewGame();
+        });
+
+        // Закрытие модальных окон
+        document.querySelectorAll('.close-modal').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const modal = this.closest('.modal');
+                if (modal) {
+                    modal.style.display = 'none';
+                }
+            });
+        });
+
+        // Обработка формы новой игры
+        const newGameForm = document.getElementById('new-game-form');
+        if (newGameForm) {
+            newGameForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const playerName = document.getElementById('player-name').value.trim();
+
+                if (!playerName) {
+                    alert('Пожалуйста, введите ваше имя');
+                    return;
+                }
+
+                fetch('/start_game', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `player_name=${encodeURIComponent(playerName)}&character_name=Алиса`
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        window.location.href = data.redirect;
+                    } else if (data.status === 'loading') {
+                        alert(data.error);
+                    } else {
+                        alert(data.error || 'Ошибка запуска игры');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Ошибка подключения к серверу');
+                });
+            });
+        }
+
+        // ОБРАБОТЧИКИ ДЛЯ РАЗБЛОКИРОВКИ АУДИО
+        // При клике на любую кнопку меню
+        document.querySelectorAll('.menu-option').forEach(btn => {
+            btn.addEventListener('click', function() {
+                handleUserInteraction();
+            });
+        });
+
+        // При клике в любом месте страницы
+        document.addEventListener('click', function(e) {
+            // Игнорируем клики по аудио элементу
+            if (e.target !== backgroundMusic) {
+                handleUserInteraction();
+            }
+        });
+
+        // При нажатии любой клавиши
+        document.addEventListener('keydown', function() {
+            handleUserInteraction();
+        });
+
+        // Показываем уведомление о необходимости взаимодействия
+        setTimeout(function() {
+            if (!userInteracted && soundEnabled) {
+                showNotification('🎵 Нажмите на страницу для включения саундтрека', 'info');
+            }
+        }, 2000);
+
+        // Тестовая функция для проверки аудио
+        window.testAudio = function() {
+            if (backgroundMusic) {
+                console.log('🔍 Тестирование аудио...');
+                console.log('readyState:', backgroundMusic.readyState);
+                console.log('networkState:', backgroundMusic.networkState);
+                console.log('src:', backgroundMusic.src);
+
+                // Пытаемся загрузить аудио
+                backgroundMusic.load();
+
+                setTimeout(() => {
+                    if (backgroundMusic.readyState >= 1) {
+                        console.log('✅ Аудио загружено успешно');
+                        playMusic();
+                    } else {
+                        console.log('❌ Аудио не загрузилось');
+                    }
+                }, 1000);
+            }
+        };
+    });
+
+    // Функция обработки взаимодействия пользователя
+    function handleUserInteraction() {
+        if (!userInteracted) {
+            userInteracted = true;
+            console.log('👤 Пользователь взаимодействовал с страницей');
+
+            // Загружаем и воспроизводим аудио
+            if (soundEnabled && backgroundMusic) {
+                // Сначала загружаем аудио
+                if (!audioInitialized) {
+                    console.log('📥 Загрузка аудио файла...');
+                    backgroundMusic.load();
+
+                    // Ждем загрузки и воспроизводим
+                    backgroundMusic.addEventListener('canplaythrough', function onCanPlay() {
+                        console.log('✅ Аудио загружено, пробуем воспроизвести...');
+                        playMusic();
+                        backgroundMusic.removeEventListener('canplaythrough', onCanPlay);
+                    }, { once: true });
+
+                    // Таймаут на случай если аудио не загрузится
+                    setTimeout(() => {
+                        if (backgroundMusic.readyState >= 1) {
+                            playMusic();
+                        }
+                    }, 3000);
+                } else {
+                    playMusic();
+                }
+            }
+        }
+    }
+
+    // Функция для воспроизведения музыки
+    function playMusic() {
+        if (!backgroundMusic || !soundEnabled || backgroundMusic.error) {
+            console.log('❌ Не могу воспроизвести музыку');
+            return;
+        }
+
+        // Проверяем готовность аудио
+        if (backgroundMusic.readyState < 2) {
+            console.log('⚠️ Аудио еще не готово, состояние:', backgroundMusic.readyState);
+            return;
+        }
+
+        const playPromise = backgroundMusic.play();
+
+        if (playPromise !== undefined) {
+            playPromise.then(() => {
+                console.log('✅ Музыка успешно запущена');
+                showNotification('🎹 Саундтрек "Powder Snow Piano" включен', 'success');
+            }).catch(error => {
+                console.log('⚠️ Ошибка воспроизведения:', error.name, error.message);
+
+                // Показываем подробное сообщение об ошибке
+                let errorMsg = '';
+                if (error.name === 'NotAllowedError') {
+                    errorMsg = 'Автовоспроизведение заблокировано. Нажмите на кнопку "Звук" для включения.';
+                } else if (error.name === 'NotSupportedError') {
+                    errorMsg = 'Формат аудио не поддерживается. Убедитесь что это MP3 файл.';
+                } else {
+                    errorMsg = 'Ошибка: ' + error.message;
+                }
+
+                showNotification(errorMsg, 'error');
+            });
+        }
+    }
+
+    // Функция для начала новой игры
+    function startNewGame() {
+        document.getElementById('new-game-modal').style.display = 'flex';
+    }
+
+    // Функция для переключения звука
+    async function toggleSound() {
+        try {
+            const response = await fetch('/toggle_sound', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                soundEnabled = data.sound_enabled;
+                updateSoundUI();
+
+                // Управляем музыкой
+                if (backgroundMusic) {
+                    if (soundEnabled && userInteracted) {
+                        // Загружаем аудио если еще не загружено
+                        if (!audioInitialized) {
+                            backgroundMusic.load();
+                            backgroundMusic.addEventListener('canplaythrough', function() {
+                                playMusic();
+                            }, { once: true });
+                        } else {
+                            playMusic();
+                        }
+                    } else {
+                        backgroundMusic.pause();
+                        showNotification('🔇 Звук выключен', 'info');
+                        console.log('🔇 Музыка остановлена');
+                    }
+                }
+            }
+        } catch (error) {
+            console.error('❌ Ошибка переключения звука:', error);
+            showNotification('Ошибка переключения звука', 'error');
+        }
+    }
+
+    // Функция обновления UI звука
+    function updateSoundUI() {
+        const soundText = document.getElementById('sound-text');
+        const soundIcon = document.getElementById('sound-icon');
+
+        if (soundText) {
+            soundText.textContent = `Звук: ${soundEnabled ? 'Вкл' : 'Выкл'}`;
+        }
+
+        if (soundIcon) {
+            soundIcon.className = soundEnabled ? 'fas fa-volume-up' : 'fas fa-volume-mute';
+            soundIcon.style.color = soundEnabled ? '#51cf66' : '#ff6b6b';
+        }
+    }
+
+    // Функция для показа модального окна авторов
+    function showAuthorsModal() {
+        document.getElementById('authors-modal').style.display = 'flex';
+    }
+
+    // Функция для показа модального окна выбора темы
+    function showThemeModal() {
+        document.getElementById('theme-modal').style.display = 'flex';
+    }
+
+    // Функция для выбора темы
+    async function selectTheme(theme) {
+        try {
+            const response = await fetch('/update_settings', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    key: 'theme',
+                    value: theme
+                })
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                const body = document.body;
+                if (theme === 'light') {
+                    body.classList.add('light-theme');
+                } else {
+                    body.classList.remove('light-theme');
+                }
+
+                document.getElementById('theme-modal').style.display = 'none';
+                showNotification(`Тема изменена на ${theme === 'light' ? 'светлую' : 'темную'}`, 'success');
+            }
+        } catch (error) {
+            console.error('Ошибка выбора темы:', error);
+            showNotification('Ошибка смены темы', 'error');
+        }
+    }
+
+    // Функция для загрузки настроек
+    async function loadSettings() {
+        try {
+            const response = await fetch('/get_settings');
+            const data = await response.json();
+
+            if (data.success) {
+                const settings = data.settings;
+                soundEnabled = settings.sound !== undefined ? settings.sound : true;
+
+                // Обновляем UI
+                updateSoundUI();
+
+                // Применяем тему
+                const body = document.body;
+                if (settings.theme === 'light') {
+                    body.classList.add('light-theme');
+                } else {
+                    body.classList.remove('light-theme');
+                }
+
+                console.log('⚙️ Настройки загружены, звук:', soundEnabled);
+            }
+        } catch (error) {
+            console.error('❌ Ошибка загрузки настроек:', error);
+        }
+    }
+
+    async function loadSaveCount() {
+        try {
+            const response = await fetch('/get_saves');
+            const data = await response.json();
+
+            if (data.success && data.saves) {
+                document.getElementById('save-count').textContent = data.saves.length;
+            }
+        } catch (error) {
+            console.error('Ошибка загрузки статистики:', error);
+        }
+    }
+</script>
+{% endblock %}

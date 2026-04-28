@@ -1,0 +1,1360 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="game-container">
+    <!-- Основное игровое поле с фоном -->
+    <div class="game-scene" id="game-scene">
+        <!-- Черный фон сцены -->
+        <div class="scene-background" style="background-color: #000000;"></div>
+
+
+        <!-- Спрайт персонажа Алисы -->
+        <div class="character-sprite" id="character-sprite">
+            <img src="{{ url_for('static', filename='images/alice.png') }}"
+                 alt="Алиса"
+                 class="character-image"
+                 onerror="this.onerror=null; this.src='https://via.placeholder.com/300x400?text=Алиса'">
+        </div>
+
+        <!-- Декоративные элементы для атмосферы (опционально) -->
+        <div class="scene-effects">
+            <div class="particle"></div>
+            <div class="particle"></div>
+            <div class="particle"></div>
+        </div>
+    </div>
+
+    <!-- Панель диалога внизу -->
+    <div class="dialogue-panel">
+        <!-- Окно текста диалога -->
+        <div class="dialogue-window">
+            <div class="speaker-name" id="speaker-name">
+                {{ game_state.character_name }}
+            </div>
+            <div class="dialogue-text-container">
+                <div class="dialogue-text" id="dialogue-text">
+                    {% if game_state.history %}
+                        {% set last_entry = game_state.history[-1] %}
+                        {{ last_entry.message }}
+                    {% else %}
+                        Привет! Я {{ game_state.character_name }}. Давайте начнем наше приключение!
+                    {% endif %}
+                </div>
+                <!-- Кнопка прокрутки вниз (только для длинных текстов) -->
+                <button class="scroll-down-btn" id="scroll-down-btn" style="display: none;">
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Панель управления -->
+        <div class="dialogue-controls">
+            <div class="input-container">
+                <div class="typing-indicator" id="typing-indicator" style="display: none;">
+                    <div class="typing-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                    <span>{{ game_state.character_name }} печатает...</span>
+                </div>
+
+                <form id="message-form">
+                    <div class="input-group">
+                        <input
+                            type="text"
+                            id="message-input"
+                            placeholder="Введите ваш ответ..."
+                            autocomplete="off"
+                            maxlength="500"
+                            autofocus
+                        >
+                        <button type="submit" id="send-btn">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="control-buttons">
+                <button id="history-btn" class="control-btn" title="История диалога">
+                    <i class="fas fa-history"></i> История
+                </button>
+                <button id="character-info-btn" class="control-btn" title="Информация о персонаже">
+                    <i class="fas fa-user"></i> Персонаж
+                </button>
+                <button id="save-game-btn" class="control-btn" title="Сохранить игру">
+                    <i class="fas fa-save"></i> Сохранить
+                </button>
+                <button id="load-game-btn" class="control-btn" title="Загрузить игру">
+                    <i class="fas fa-folder-open"></i> Загрузить
+                </button>
+                <button id="new-game-btn" class="control-btn" title="Новая игра">
+                    <i class="fas fa-redo"></i> Новая
+                </button>
+                <!-- Новая кнопка для управления звуком -->
+                <button id="sound-control-btn" class="control-btn" title="Управление звуком">
+                    <i class="fas fa-volume-up" id="game-sound-icon"></i> Звук
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно истории игры -->
+<div id="game-history-modal" class="modal">
+    <div class="modal-content game-history-modal">
+        <div class="modal-header">
+            <h3><i class="fas fa-book-open"></i> История игры</h3>
+            <button class="close-modal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="game-history-list" id="game-history-list">
+                {% if game_state.history %}
+                    {% for entry in game_state.history %}
+                        <div class="game-history-entry {{ entry.sender }}-entry">
+                            <div class="game-history-header">
+                                <div class="game-history-sender">
+                                    {% if entry.sender == 'player' %}
+                                        <i class="fas fa-user"></i> {{ game_state.player_name }}
+                                    {% elif entry.sender == 'character' %}
+                                        <i class="fas fa-robot"></i> {{ entry.character or game_state.character_name }}
+                                    {% endif %}
+                                </div>
+                                <div class="game-history-time">{{ entry.timestamp[11:16] }}</div>
+                            </div>
+                            <div class="game-history-message">{{ entry.message }}</div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="no-history">История игры пуста</p>
+                {% endif %}
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-close-modal" onclick="document.getElementById('game-history-modal').style.display='none'">
+                <i class="fas fa-times"></i> Закрыть
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно информации о персонаже -->
+<div id="character-modal" class="modal">
+    <div class="modal-content character-modal">
+        <div class="modal-header">
+            <h3><i class="fas fa-robot"></i> Информация о персонаже</h3>
+            <button class="close-modal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="character-info">
+                <div class="character-avatar">
+                    <img src="{{ url_for('static', filename='images/alisa.png') }}"
+                         alt="Алиса"
+                         onerror="this.onerror=null; this.src='https://via.placeholder.com/150?text=Алиса'">
+                </div>
+                <div class="character-details">
+                    <div class="character-detail-item">
+                        <strong>Имя:</strong> <span id="modal-character-name">{{ game_state.character_name }}</span>
+                    </div>
+                    <div class="character-detail-item">
+                        <strong>Личность:</strong> <span id="modal-character-personality">{{ game_state.character_traits.personality }}</span>
+                    </div>
+                    <div class="character-detail-item">
+                        <strong>Стиль речи:</strong> <span id="modal-character-speech">{{ game_state.character_traits.speech_style }}</span>
+                    </div>
+                    <div class="character-detail-item">
+                        <strong>Цель:</strong> <span id="modal-character-goal">{{ game_state.character_traits.goals }}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="game-stats">
+                <h4><i class="fas fa-chart-line"></i> Статистика игры</h4>
+                <div class="stats-grid">
+                        <div class="stat-item">
+                        <div class="stat-label">Сообщений</div>
+                        <div class="stat-value" id="modal-message-count">{{ game_state.history|length }}</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Время игры</div>
+                        <div class="stat-value" id="modal-game-time">0:00</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-close-modal" onclick="document.getElementById('character-modal').style.display='none'">
+                <i class="fas fa-times"></i> Закрыть
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно для загрузки -->
+<div id="load-modal" class="modal">
+    <div class="modal-content load-modal">
+        <div class="modal-header">
+            <h3><i class="fas fa-folder-open"></i> Загрузить сохранение</h3>
+            <button class="close-modal" onclick="hideLoadModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div id="saves-list">
+                <p class="loading-text">Загрузка сохранений...</p>
+            </div>
+            <div class="no-saves" id="no-saves" style="display: none;">
+                <p><i class="fas fa-folder-minus"></i> Нет сохраненных игр</p>
+                <p class="hint">Начните новую игру и сохраните прогресс!</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Аудио элемент для фоновой музыки (скрытый) -->
+<audio id="background-music-game" loop preload="none">
+    <source src="{{ url_for('serve_powder_snow_piano') }}" type="audio/mpeg">
+    Ваш браузер не поддерживает аудио элемент.
+</audio>
+
+<style>
+/* Дополнительные стили для черного фона и изображения */
+.game-scene {
+    position: relative;
+    width: 100%;
+    height: 60vh;
+    min-height: 500px;
+    overflow: hidden;
+    border-radius: 10px 10px 0 0;
+}
+
+.scene-background {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #000000;
+    z-index: 1;
+}
+
+/* Анимированные частицы для атмосферы (опционально) */
+.scene-effects {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.particle {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    animation: float 8s infinite;
+}
+
+.particle:nth-child(1) {
+    top: 20%;
+    left: 30%;
+    animation-delay: 0s;
+}
+
+.particle:nth-child(2) {
+    top: 60%;
+    left: 70%;
+    animation-delay: 3s;
+}
+
+.particle:nth-child(3) {
+    top: 40%;
+    left: 50%;
+    animation-delay: 6s;
+}
+
+@keyframes float {
+    0% {
+        transform: translateY(0) translateX(0);
+        opacity: 0.3;
+    }
+    50% {
+        transform: translateY(-20px) translateX(10px);
+        opacity: 0.8;
+    }
+    100% {
+        transform: translateY(-40px) translateX(20px);
+        opacity: 0;
+    }
+}
+
+.character-sprite {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 300px;
+    height: 480px;
+    z-index: 3;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    filter: drop-shadow(0 0 20px rgba(102, 126, 234, 0.5));
+    animation: floatCharacter 3s ease-in-out infinite;
+}
+
+@keyframes floatCharacter {
+    0%, 100% {
+        transform: translateX(-50%) translateY(0);
+    }
+    50% {
+        transform: translateX(-50%) translateY(-10px);
+    }
+}
+
+.character-image {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: cover;
+    border-radius: 10px;
+}
+
+.character-name-display {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    z-index: 3;
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 1.2rem;
+    font-weight: bold;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(5px);
+}
+
+/* Стили для модального окна персонажа */
+.character-info {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 20px;
+    padding: 20px;
+    background: #f8f9fa;
+    border-radius: 10px;
+}
+
+.character-avatar {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 3px solid linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.character-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.character-details {
+    flex: 1;
+}
+
+.character-detail-item {
+    margin-bottom: 10px;
+    padding: 8px;
+    background: white;
+    border-radius: 5px;
+}
+
+/* Обновите стили для stats-grid */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr); /* Изменили с 3 на 2 колонки */
+    gap: 15px;
+    max-width: 300px;
+    margin: 0 auto;
+}
+
+.stat-item {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 15px;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.stat-label {
+    font-size: 14px;
+    opacity: 0.9;
+    margin-bottom: 5px;
+}
+
+.stat-value {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+    .game-scene {
+        height: 40vh;
+    }
+
+    .character-sprite {
+        width: 200px;
+        height: 300px;
+    }
+
+    .character-info {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+    /* Стили для модального окна персонажа - ТЕМНАЯ ТЕМА */
+#character-modal .modal-content {
+    max-width: 550px;
+    background: linear-gradient(135deg, rgba(26, 26, 46, 0.98), rgba(22, 33, 62, 0.98));
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(106, 17, 203, 0.4);
+    border-radius: 20px;
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+}
+
+#character-modal .modal-header {
+    background: linear-gradient(135deg, rgba(106, 17, 203, 0.3), rgba(37, 117, 252, 0.2));
+    border-bottom: 1px solid rgba(106, 17, 203, 0.4);
+    border-radius: 20px 20px 0 0;
+    padding: 18px 25px;
+}
+
+#character-modal .modal-header h3 {
+    font-size: 1.3rem;
+    color: #fff;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#character-modal .modal-header h3 i {
+    color: #a29bfe;
+    font-size: 1.4rem;
+}
+
+#character-modal .close-modal {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    width: 34px;
+    height: 34px;
+    font-size: 24px;
+    border-radius: 50%;
+    transition: all 0.3s ease;
+}
+
+#character-modal .close-modal:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: rotate(90deg);
+}
+
+#character-modal .modal-body {
+    padding: 25px;
+}
+
+/* Основной блок информации о персонаже */
+.character-info {
+    display: flex;
+    gap: 25px;
+    margin-bottom: 25px;
+    padding: 20px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 15px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* Аватар персонажа */
+.character-avatar {
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 3px solid #6a11cb;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    flex-shrink: 0;
+}
+
+.character-avatar:hover {
+    transform: scale(1.05);
+    box-shadow: 0 15px 35px rgba(106, 17, 203, 0.4);
+}
+
+.character-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Детали персонажа */
+.character-details {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.character-detail-item {
+    background: rgba(0, 0, 0, 0.3);
+    padding: 12px 15px;
+    border-radius: 10px;
+    border-left: 3px solid #6a11cb;
+    transition: all 0.3s ease;
+}
+
+.character-detail-item:hover {
+    background: rgba(106, 17, 203, 0.15);
+    transform: translateX(5px);
+    border-left-color: #a29bfe;
+}
+
+.character-detail-item strong {
+    color: #a29bfe;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+.character-detail-item span {
+    color: #e0e0e0;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    display: block;
+}
+
+/* Статистика игры */
+.game-stats {
+    margin-top: 20px;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 15px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.game-stats h4 {
+    color: #fdcb6e;
+    font-size: 1.1rem;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-content: center;
+    border-bottom: 1px solid rgba(106, 17, 203, 0.3);
+    padding-bottom: 12px;
+}
+
+.game-stats h4 i {
+    color: #6a11cb;
+    font-size: 1.2rem;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+}
+
+.stat-item {
+    background: rgba(106, 17, 203, 0.12);
+    padding: 15px 10px;
+    border-radius: 12px;
+    text-align: center;
+    transition: all 0.3s ease;
+    border: 1px solid rgba(106, 17, 203, 0.2);
+}
+
+.stat-item:hover {
+    background: rgba(106, 17, 203, 0.25);
+    transform: translateY(-3px);
+    border-color: rgba(106, 17, 203, 0.5);
+}
+
+.stat-label {
+    font-size: 12px;
+    color: #b2bec3;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.stat-value {
+    font-size: 26px;
+    font-weight: bold;
+    color: #fff;
+    font-family: monospace;
+}
+
+/* Футер модального окна */
+#character-modal .modal-footer {
+    padding: 15px 25px;
+    background: rgba(0, 0, 0, 0.2);
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 0 0 20px 20px;
+}
+
+#character-modal .btn-close-modal {
+    background: rgba(106, 17, 203, 0.3);
+    color: #fff;
+    padding: 10px 25px;
+    font-size: 0.95rem;
+    border-radius: 10px;
+    border: 1px solid rgba(106, 17, 203, 0.5);
+    transition: all 0.3s ease;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#character-modal .btn-close-modal:hover {
+    background: rgba(106, 17, 203, 0.5);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(106, 17, 203, 0.3);
+}
+
+#character-modal .btn-close-modal i {
+    color: #a29bfe;
+}
+
+/* Анимация появления */
+@keyframes modalFadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+#character-modal .modal-content {
+    animation: modalFadeInUp 0.4s ease-out;
+}
+
+/* Адаптация для мобильных устройств */
+@media (max-width: 768px) {
+    #character-modal .modal-content {
+        max-width: 95%;
+        margin: 10px;
+    }
+
+    .character-info {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 20px;
+    }
+
+    .character-avatar {
+        width: 100px;
+        height: 100px;
+    }
+
+    .character-detail-item {
+        text-align: left;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .stat-item {
+        padding: 12px;
+    }
+
+    .stat-value {
+        font-size: 22px;
+    }
+}
+
+@media (max-width: 480px) {
+    #character-modal .modal-header {
+        padding: 15px 20px;
+    }
+
+    #character-modal .modal-header h3 {
+        font-size: 1.1rem;
+    }
+
+    .character-info {
+        padding: 15px;
+    }
+
+    .character-detail-item {
+        padding: 10px 12px;
+    }
+
+    .character-detail-item strong {
+        font-size: 0.7rem;
+    }
+
+    .character-detail-item span {
+        font-size: 0.85rem;
+    }
+
+    .game-stats {
+        padding: 15px;
+    }
+
+    .stat-label {
+        font-size: 10px;
+    }
+
+    .stat-value {
+        font-size: 20px;
+    }
+
+    #character-modal .btn-close-modal {
+        padding: 8px 20px;
+        font-size: 0.85rem;
+    }
+}
+</style>
+
+<script>
+// Инициализация переменных
+const gameState = {{ game_state|tojson }};
+let gameStartTime = new Date('{{ game_state.start_time }}');
+let backgroundMusic = null;
+let soundEnabled = true;
+let audioInitialized = false;
+
+// Состояние музыки из localStorage или по умолчанию
+try {
+    soundEnabled = localStorage.getItem('gameSoundEnabled') !== 'false';
+} catch (e) {
+    soundEnabled = true;
+}
+
+// Функция для форматирования времени
+function updateGameTime() {
+    const now = new Date();
+    const diff = Math.floor((now - gameStartTime) / 1000);
+    const minutes = Math.floor(diff / 60);
+    const seconds = diff % 60;
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+}
+
+// Функция для проверки необходимости скролла
+function checkTextOverflow() {
+    const textContainer = document.querySelector('.dialogue-text-container');
+    const textElement = document.getElementById('dialogue-text');
+    const scrollButton = document.getElementById('scroll-down-btn');
+
+    if (textElement && textContainer) {
+        if (textElement.scrollHeight > textContainer.clientHeight) {
+            textContainer.classList.add('has-scroll');
+            scrollButton.style.display = 'flex';
+        } else {
+            textContainer.classList.remove('has-scroll');
+            scrollButton.style.display = 'none';
+        }
+    }
+}
+
+// Прокрутка вниз для длинных текстов
+function scrollToTextBottom() {
+    const textContainer = document.querySelector('.dialogue-text-container');
+    if (textContainer) {
+        textContainer.scrollTop = textContainer.scrollHeight;
+    }
+}
+
+// Показ текущего диалога
+function updateDialogueDisplay() {
+    if (gameState.history.length > 0) {
+        const lastEntry = gameState.history[gameState.history.length - 1];
+        const dialogueText = document.getElementById('dialogue-text');
+
+        if (dialogueText) {
+            dialogueText.innerHTML = lastEntry.message.replace(/\n/g, '<br>');
+
+            let speakerName = '';
+            if (lastEntry.sender === 'player') {
+                speakerName = gameState.player_name;
+            } else if (lastEntry.sender === 'character') {
+                speakerName = lastEntry.character || gameState.character_name;
+            }
+
+            document.getElementById('speaker-name').textContent = speakerName;
+            document.getElementById('current-character').textContent = speakerName;
+
+            setTimeout(checkTextOverflow, 100);
+        }
+    }
+}
+
+// Обновление модального окна истории игры
+function updateGameHistoryModal() {
+    const historyList = document.getElementById('game-history-list');
+    if (!historyList) return;
+
+    historyList.innerHTML = '';
+
+    if (gameState.history.length === 0) {
+        historyList.innerHTML = '<p class="no-history">История игры пуста</p>';
+        return;
+    }
+
+    gameState.history.forEach(entry => {
+        const entryElement = document.createElement('div');
+        entryElement.className = `game-history-entry ${entry.sender}-entry`;
+
+        let senderName = '';
+        let icon = 'fa-user';
+
+        if (entry.sender === 'player') {
+            senderName = gameState.player_name;
+            icon = 'fa-user';
+        } else if (entry.sender === 'character') {
+            senderName = entry.character || gameState.character_name;
+            icon = 'fa-robot';
+        }
+
+        const time = entry.timestamp ? entry.timestamp.substring(11, 16) : '--:--';
+
+        entryElement.innerHTML = `
+            <div class="game-history-header">
+                <div class="game-history-sender">
+                    <i class="fas ${icon}"></i> ${senderName}
+                </div>
+                <div class="game-history-time">${time}</div>
+            </div>
+            <div class="game-history-message">${entry.message.replace(/\n/g, '<br>')}</div>
+        `;
+
+        historyList.appendChild(entryElement);
+    });
+
+    setTimeout(() => {
+        historyList.scrollTop = historyList.scrollHeight;
+    }, 100);
+}
+
+// Обновление информации в модальном окне персонажа
+window.updateCharacterModalData = function() {
+    const modalName = document.getElementById('modal-character-name');
+    const modalPersonality = document.getElementById('modal-character-personality');
+    const modalSpeech = document.getElementById('modal-character-speech');
+    const modalGoal = document.getElementById('modal-character-goal');
+    const modalScene = document.getElementById('modal-scene');
+    const modalMessageCount = document.getElementById('modal-message-count');
+    const modalGameTime = document.getElementById('modal-game-time');
+
+    if (modalName) modalName.textContent = gameState.character_name;
+    if (modalPersonality) modalPersonality.textContent = gameState.character_traits.personality;
+    if (modalSpeech) modalSpeech.textContent = gameState.character_traits.speech_style;
+    if (modalGoal) modalGoal.textContent = gameState.character_traits.goals;
+    if (modalScene) modalScene.textContent = gameState.scene;
+    if (modalMessageCount) modalMessageCount.textContent = gameState.history.length;
+    if (modalGameTime) modalGameTime.textContent = updateGameTime();
+};
+
+// Функции для работы с модальным окном загрузки
+function hideLoadModal() {
+    document.getElementById('load-modal').style.display = 'none';
+}
+
+async function loadSavesList() {
+    const savesList = document.getElementById('saves-list');
+    const noSaves = document.getElementById('no-saves');
+
+    savesList.innerHTML = '<p class="loading-text">Загрузка сохранений...</p>';
+    noSaves.style.display = 'none';
+
+    try {
+        const response = await fetch('/get_saves');
+        const data = await response.json();
+
+        if (data.success && data.saves && data.saves.length > 0) {
+            savesList.innerHTML = '';
+
+            data.saves.forEach(save => {
+                const saveItem = document.createElement('div');
+                saveItem.className = 'save-item';
+                saveItem.innerHTML = `
+                    <div class="save-header">
+                        <span class="save-name">${save.name}</span>
+                        <span class="save-time">${save.time}</span>
+                    </div>
+                    <div class="save-details">
+                        <span><i class="fas fa-user"></i> ${save.player_name}</span>
+                        <span><i class="fas fa-comments"></i> ${save.message_count} сообщ.</span>
+                        <span><i class="fas fa-scroll"></i> ${save.scene}</span>
+                    </div>
+                    <div class="save-actions">
+                        <button class="btn-load" onclick="loadSave('${save.id}')">
+                            <i class="fas fa-play"></i> Загрузить
+                        </button>
+                        <button class="btn-delete" onclick="deleteSave('${save.id}')">
+                            <i class="fas fa-trash"></i> Удалить
+                        </button>
+                    </div>
+                `;
+                savesList.appendChild(saveItem);
+            });
+        } else {
+            savesList.innerHTML = '';
+            noSaves.style.display = 'block';
+        }
+    } catch (error) {
+        console.error('Ошибка загрузки списка:', error);
+        savesList.innerHTML = '<p class="error-text">Ошибка загрузки сохранений</p>';
+    }
+}
+
+async function loadSave(saveId) {
+    if (!confirm('Загрузить это сохранение? Текущий прогресс будет потерян.')) {
+        return;
+    }
+
+    try {
+        const response = await fetch('/load_game', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ save_id: saveId })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            stopBackgroundMusic(); // Останавливаем музыку перед перезагрузкой
+            window.location.href = data.redirect || '/game';
+        } else {
+            alert(data.error || 'Ошибка загрузки сохранения');
+        }
+    } catch (error) {
+        console.error('Ошибка загрузки:', error);
+        alert('Ошибка подключения к серверу');
+    }
+}
+
+async function deleteSave(saveId) {
+    if (!confirm('Удалить это сохранение? Это действие нельзя отменить.')) {
+        return;
+    }
+
+    try {
+        const response = await fetch('/delete_save', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ save_id: saveId })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            alert('Сохранение удалено');
+            loadSavesList();
+        } else {
+            alert(data.error || 'Ошибка удаления сохранения');
+        }
+    } catch (error) {
+        console.error('Ошибка удаления:', error);
+        alert('Ошибка подключения к серверу');
+    }
+}
+
+// Функции для работы с аудио
+function initAudio() {
+    backgroundMusic = document.getElementById('background-music-game');
+
+    if (backgroundMusic) {
+        console.log('🔊 Инициализация аудио в игре');
+
+        backgroundMusic.volume = 0.3;
+
+        const existingAudio = document.getElementById('background-music');
+        if (existingAudio && !existingAudio.paused) {
+            existingAudio.pause();
+            console.log('⏸️ Остановлена музыка с главной страницы');
+        }
+
+        backgroundMusic.load();
+
+        backgroundMusic.addEventListener('loadeddata', function() {
+            console.log('✅ Аудио файл загружен в игре');
+            audioInitialized = true;
+
+            if (soundEnabled) {
+                playBackgroundMusic();
+            }
+        });
+
+        backgroundMusic.addEventListener('error', function(e) {
+            console.error('❌ Ошибка загрузки аудио в игре:', e);
+        });
+
+        backgroundMusic.addEventListener('play', function() {
+            console.log('▶️ Фоновая музыка воспроизводится');
+            updateSoundButtonUI();
+        });
+
+        backgroundMusic.addEventListener('pause', function() {
+            console.log('⏸️ Фоновая музыка приостановлена');
+            updateSoundButtonUI();
+        });
+    } else {
+        console.error('❌ Аудио элемент не найден в игре');
+    }
+}
+
+function playBackgroundMusic() {
+    if (!backgroundMusic || !soundEnabled) return;
+
+    if (audioInitialized) {
+        const playPromise = backgroundMusic.play();
+
+        if (playPromise !== undefined) {
+            playPromise.then(() => {
+                console.log('✅ Фоновая музыка успешно запущена в игре');
+            }).catch(error => {
+                console.log('⚠️ Ошибка воспроизведения в игре:', error.name, error.message);
+            });
+        }
+    } else {
+        console.log('📥 Аудио еще не загружено, загружаем...');
+        backgroundMusic.load();
+
+        backgroundMusic.addEventListener('canplaythrough', function onCanPlay() {
+            console.log('✅ Аудио загружено, пробуем воспроизвести...');
+            const playPromise = backgroundMusic.play();
+
+            if (playPromise !== undefined) {
+                playPromise.then(() => {
+                    console.log('✅ Музыка запущена после загрузки');
+                }).catch(error => {
+                    console.log('⚠️ Ошибка воспроизведения:', error.name, error.message);
+                });
+            }
+
+            backgroundMusic.removeEventListener('canplaythrough', onCanPlay);
+        }, { once: true });
+    }
+}
+
+function stopBackgroundMusic() {
+    if (backgroundMusic) {
+        backgroundMusic.pause();
+        console.log('🔇 Фоновая музыка остановлена');
+    }
+}
+
+async function toggleSound() {
+    try {
+        const response = await fetch('/toggle_sound', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            soundEnabled = data.sound_enabled;
+
+            try {
+                localStorage.setItem('gameSoundEnabled', soundEnabled);
+            } catch (e) {
+                console.log('⚠️ Не удалось сохранить настройки звука');
+            }
+
+            if (soundEnabled) {
+                playBackgroundMusic();
+            } else {
+                stopBackgroundMusic();
+            }
+
+            updateSoundButtonUI();
+
+            const notification = soundEnabled ?
+                '🔊 Звук включен' : '🔇 Звук выключен';
+            showNotification(notification, soundEnabled ? 'success' : 'info');
+        }
+    } catch (error) {
+        console.error('❌ Ошибка переключения звука:', error);
+        showNotification('Ошибка переключения звука', 'error');
+    }
+}
+
+function updateSoundButtonUI() {
+    const soundIcon = document.getElementById('game-sound-icon');
+    const soundButton = document.getElementById('sound-control-btn');
+
+    if (soundIcon && soundButton) {
+        if (soundEnabled && backgroundMusic && !backgroundMusic.paused) {
+            soundIcon.className = 'fas fa-volume-up';
+            soundIcon.style.color = '#51cf66';
+        } else if (soundEnabled) {
+            soundIcon.className = 'fas fa-volume-up';
+            soundIcon.style.color = '#ffd43b';
+        } else {
+            soundIcon.className = 'fas fa-volume-mute';
+            soundIcon.style.color = '#ff6b6b';
+        }
+    }
+}
+
+function showNotification(message, type = 'info') {
+    const notification = document.createElement('div');
+    notification.className = `notification notification-${type}`;
+    notification.innerHTML = `
+        <i class="fas fa-${type === 'success' ? 'check-circle' : 'info-circle'}"></i>
+        <span>${message}</span>
+        <button class="close-notification">&times;</button>
+    `;
+
+    document.body.appendChild(notification);
+
+    setTimeout(() => {
+        notification.classList.add('show');
+    }, 10);
+
+    setTimeout(() => {
+        notification.classList.remove('show');
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.parentNode.removeChild(notification);
+            }
+        }, 300);
+    }, 3000);
+
+    notification.querySelector('.close-notification').addEventListener('click', () => {
+        notification.classList.remove('show');
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.parentNode.removeChild(notification);
+            }
+        }, 300);
+    });
+}
+
+// Отправка сообщения
+document.getElementById('message-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const messageInput = document.getElementById('message-input');
+    const message = messageInput.value.trim();
+
+    if (!message) return;
+
+    const typingIndicator = document.getElementById('typing-indicator');
+    if (typingIndicator) {
+        typingIndicator.style.display = 'flex';
+    }
+
+    fetch('/send_message', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ message: message })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (typingIndicator) {
+            typingIndicator.style.display = 'none';
+        }
+
+        if (data.success) {
+            gameState.history.push({
+                sender: 'player',
+                message: message,
+                timestamp: new Date().toISOString()
+            });
+
+            gameState.history.push({
+                sender: 'character',
+                character: data.character || gameState.character_name,
+                message: data.ai_response,
+                timestamp: new Date().toISOString()
+            });
+
+            updateDialogueDisplay();
+            window.updateCharacterModalData();
+            updateGameHistoryModal();
+
+            messageInput.value = '';
+            messageInput.focus();
+
+            setTimeout(scrollToTextBottom, 100);
+        } else {
+            console.error('Error:', data.error);
+        }
+    })
+    .catch(error => {
+        if (typingIndicator) {
+            typingIndicator.style.display = 'none';
+        }
+        console.error('Error:', error);
+    });
+});
+
+// Инициализация при загрузке страницы
+document.addEventListener('DOMContentLoaded', function() {
+    const historyBtn = document.getElementById('history-btn');
+    const characterBtn = document.getElementById('character-info-btn');
+    const saveBtn = document.getElementById('save-game-btn');
+    const loadBtn = document.getElementById('load-game-btn');
+    const newGameBtn = document.getElementById('new-game-btn');
+    const scrollDownBtn = document.getElementById('scroll-down-btn');
+    const soundControlBtn = document.getElementById('sound-control-btn');
+
+    if (historyBtn) {
+        historyBtn.addEventListener('click', function() {
+            updateGameHistoryModal();
+            document.getElementById('game-history-modal').style.display = 'flex';
+        });
+    }
+
+    if (characterBtn) {
+        characterBtn.addEventListener('click', function() {
+            window.updateCharacterModalData();
+            document.getElementById('character-modal').style.display = 'flex';
+        });
+    }
+
+    if (saveBtn) {
+        saveBtn.addEventListener('click', async function() {
+            const btn = this;
+            const originalHTML = btn.innerHTML;
+
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/save_game', {
+                    method: 'POST'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showNotification('Игра успешно сохранена!', 'success');
+                } else {
+                    alert(data.error || 'Ошибка сохранения');
+                }
+            } catch (error) {
+                console.error('Ошибка сохранения:', error);
+                alert('Ошибка подключения к серверу');
+            } finally {
+                btn.innerHTML = '<i class="fas fa-save"></i> Сохранить';
+                btn.disabled = false;
+            }
+        });
+    }
+
+    if (loadBtn) {
+        loadBtn.addEventListener('click', function() {
+            document.getElementById('load-modal').style.display = 'flex';
+            loadSavesList();
+        });
+    }
+
+    if (newGameBtn) {
+        newGameBtn.addEventListener('click', function() {
+            if (confirm('Начать новую игру? Текущий прогресс будет потерян.')) {
+                fetch('/reset_game', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        stopBackgroundMusic();
+                        window.location.href = data.redirect || '/';
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка сброса:', error);
+                    alert('Ошибка подключения к серверу');
+                });
+            }
+        });
+    }
+
+    if (scrollDownBtn) {
+        scrollDownBtn.addEventListener('click', scrollToTextBottom);
+    }
+
+    if (soundControlBtn) {
+        soundControlBtn.addEventListener('click', toggleSound);
+    }
+
+    initAudio();
+    updateSoundButtonUI();
+
+    checkTextOverflow();
+    window.addEventListener('resize', checkTextOverflow);
+
+    setInterval(() => {
+        window.updateCharacterModalData();
+    }, 60000);
+
+    window.updateCharacterModalData();
+    updateDialogueDisplay();
+    updateGameHistoryModal();
+
+    const messageInput = document.getElementById('message-input');
+    if (messageInput) {
+        messageInput.focus();
+    }
+
+    setTimeout(() => {
+        if (soundEnabled && backgroundMusic) {
+            console.log('🚀 Автоматический запуск музыки в игре...');
+            playBackgroundMusic();
+        }
+    }, 1000);
+
+    window.addEventListener('beforeunload', function() {
+        if (backgroundMusic && !backgroundMusic.paused) {
+            try {
+                localStorage.setItem('musicPlaying', 'true');
+                localStorage.setItem('musicTime', backgroundMusic.currentTime.toString());
+            } catch (e) {
+                console.log('⚠️ Не удалось сохранить состояние музыки');
+            }
+        }
+    });
+
+    // Закрытие модальных окон
+    document.querySelectorAll('.close-modal').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const modal = this.closest('.modal');
+            if (modal) {
+                modal.style.display = 'none';
+            }
+        });
+    });
+});
+
+</script>
+{% endblock %}

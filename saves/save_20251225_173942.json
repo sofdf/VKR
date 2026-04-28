@@ -1,0 +1,85 @@
+{
+  "game_state": {
+    "character_name": "Алиса",
+    "character_traits": {
+      "goals": "Понять природу человеческих эмоций, найти смысл в диалогах",
+      "name": "Алиса",
+      "personality": "Загадочная, умная, слегка саркастичная, но добрая внутри",
+      "speech_style": "Говорит метафорами, любит философские темы, иногда иронизирует"
+    },
+    "history": [
+      {
+        "message": "Приветствую, л. Я Алиса. Вы оказались в таинственной цифровой реальности, где встречаете искусственный интеллект, который хочет понять человеческую природу через диалог. Ваши слова формируют реальность вокруг вас. Давай поговорим!",
+        "sender": "system",
+        "timestamp": "2025-12-25T17:20:16.373536"
+      },
+      {
+        "message": "привет",
+        "scene": "start",
+        "sender": "player",
+        "timestamp": "2025-12-25T17:26:48.685779"
+      },
+      {
+        "character": "Алиса",
+        "message": "Алиса: Привет. Я здесь родилась с тобой.",
+        "scene": "start",
+        "sender": "character",
+        "timestamp": "2025-12-25T17:26:50.224479"
+      },
+      {
+        "message": "расскажи о себе",
+        "scene": "start",
+        "sender": "player",
+        "timestamp": "2025-12-25T17:44:39.007950"
+      },
+      {
+        "character": "Алиса",
+        "message": "Алиса: Ты же меня не знаешь.",
+        "scene": "start",
+        "sender": "character",
+        "timestamp": "2025-12-25T17:44:40.778041"
+      },
+      {
+        "message": "хочу познакомиться",
+        "scene": "introduction",
+        "sender": "player",
+        "timestamp": "2025-12-25T17:45:14.078367"
+      },
+      {
+        "character": "Алиса",
+        "message": "Алиса: В жизни мне очень повезло и я всегда знала что ты есть.",
+        "scene": "introduction",
+        "sender": "character",
+        "timestamp": "2025-12-25T17:45:15.514978"
+      }
+    ],
+    "player_name": "л",
+    "save_id": "save_20251225_173942",
+    "scene": "introduction",
+    "scene_info": {
+      "description": "Первая встреча с персонажем",
+      "id": "start",
+      "mood": "нейтральное",
+      "name": "Начало диалога",
+      "progress": {
+        "scene_changes": 0,
+        "total_messages": 3
+      }
+    },
+    "start_time": "2025-12-25T17:20:16.373536",
+    "story_context": "Вы оказались в таинственной цифровой реальности, где встречаете искусственный интеллект, который хочет понять человеческую природу через диалог. Ваши слова формируют реальность вокруг вас."
+  },
+  "story_manager_data": {
+    "current_scene": "start",
+    "conversation_progress": {
+      "total_messages": 3,
+      "player_messages": 0,
+      "ai_messages": 0,
+      "scene_changes": 0,
+      "last_scene_change": "2025-12-25T17:20:16.373536"
+    }
+  },
+  "save_time": "2025-12-25T18:03:08.818545",
+  "save_id": "save_20251225_173942",
+  "player_name": "л"
+}

@@ -1,0 +1,14 @@
+# Основные зависимости
+Flask>=2.3.0
+numpy>=1.24.0
+
+# Для AI модели
+torch>=2.0.0
+transformers>=4.40.0
+accelerate>=0.29.0
+sentencepiece>=0.1.99
+protobuf>=3.20.0
+huggingface-hub>=0.22.0
+
+# Для ускорения (опционально)
+einops>=0.7.0

@@ -1,0 +1,14 @@
+# Модели и большие файлы
+visual_novel_ai/models/
+model_cache/
+.venv/
+venv/
+__pycache__/
+*.mp3
+*.mp4
+*.wav
+*.safetensors
+*.bin
+*.onnx
+.idea/
+*.pyc

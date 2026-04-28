@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Начало игры - Визуальная новелла с ИИ{% endblock %}
+
+{% block content %}
+<div class="start-screen">
+    <div class="intro-card">
+        <div class="intro-header">
+            <i class="fas fa-magic intro-icon"></i>
+            <h2>Добро пожаловать в мир динамических историй!</h2>
+        </div>
+
+        <div class="intro-content">
+            <div class="features">
+                <div class="feature">
+                    <i class="fas fa-brain"></i>
+                    <h3>Генеративный ИИ</h3>
+                    <p>Каждый ответ создается искусственным интеллектом в реальном времени</p>
+                </div>
+                <div class="feature">
+                    <i class="fas fa-code-branch"></i>
+                    <h3>Динамический сюжет</h3>
+                    <p>Ваши слова влияют на развитие истории и характер персонажей</p>
+                </div>
+                <div class="feature">
+                    <i class="fas fa-user-edit"></i>
+                    <h3>Персонализация</h3>
+                    <p>Персонажи запоминают ваши действия и адаптируются к вашему стилю</p>
+                </div>
+            </div>
+
+            <div class="game-info">
+                <h3>Как играть:</h3>
+                <ol>
+                    <li>Введите свое имя</li>
+                    <li>Начните диалог с персонажем</li>
+                    <li>Пишите любые сообщения - ИИ ответит соответственно</li>
+                    <li>Наблюдайте, как история развивается на основе вашего диалога</li>
+                </ol>
+            </div>
+
+            <form id="start-form" class="start-form">
+                <div class="form-group">
+                    <label for="player_name"><i class="fas fa-user"></i> Ваше имя:</label>
+                    <input type="text" id="player_name" name="player_name" placeholder="Введите ваше имя" required>
+                </div>
+
+                <button type="submit" class="start-btn">
+                    <i class="fas fa-play"></i> Начать игру
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('start-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    const playerName = document.getElementById('player_name').value;
+
+    fetch('/start_game', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+            'player_name': playerName
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            window.location.href = data.redirect;
+        } else {
+            alert(data.error || 'Ошибка при начале игры');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Ошибка при начале игры');
+    });
+});
+</script>
+{% endblock %}

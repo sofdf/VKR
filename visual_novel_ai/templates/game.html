@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Игра - Визуальная новелла с ИИ{% endblock %}
+
+{% block content %}
+<div class="game-container">
+    <div class="game-sidebar">
+        <div class="character-info">
+            <div class="character-avatar">
+                <i class="fas fa-robot"></i>
+            </div>
+            <h3>{{ game_state.character_name }}</h3>
+            <div class="character-traits">
+                <h4>Характер:</h4>
+                <p>{{ game_state.character_traits.personality }}</p>
+
+                <h4>Стиль речи:</h4>
+                <p>{{ game_state.character_traits.speech_style }}</p>
+
+                <h4>Текущая сцена:</h4>
+                <p class="scene-badge">{{ game_state.scene }}</p>
+            </div>
+        </div>
+
+        <div class="game-stats">
+            <h4><i class="fas fa-chart-line"></i> Статистика</h4>
+            <div class="stat-item">
+                <span>Сообщений:</span>
+                <span id="message-count">{{ game_state.history|length }}</span>
+            </div>
+            <div class="stat-item">
+                <span>Время игры:</span>
+                <span id="game-time">0:00</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="game-main">
+        <div class="scene-description">
+            <h3><i class="fas fa-book-open"></i> Контекст истории</h3>
+            <p>{{ game_state.story_context }}</p>
+        </div>
+
+        <div class="dialogue-container">
+            <div class="dialogue-history" id="dialogue-history">
+                {% for entry in game_state.history %}
+                    <div class="message {{ entry.sender }}-message">
+                        <div class="message-header">
+                            <strong>
+                                {% if entry.sender == 'system' %}
+                                    <i class="fas fa-info-circle"></i> Система
+                                {% elif entry.sender == 'player' %}
+                                    <i class="fas fa-user"></i> {{ game_state.player_name }}
+                                {% elif entry.sender == 'character' %}
+                                    <i class="fas fa-robot"></i> {{ entry.character }}
+                                {% endif %}
+                            </strong>
+                            <span class="message-time">{{ entry.timestamp[11:16] }}</span>
+                        </div>
+                        <div class="message-content">{{ entry.message }}</div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="input-container">
+                <div class="typing-indicator" id="typing-indicator" style="display: none;">
+                    <i class="fas fa-robot"></i> {{ game_state.character_name }} печатает...
+                </div>
+
+                <form id="message-form">
+                    <div class="input-group">
+                        <input
+                            type="text"
+                            id="message-input"
+                            placeholder="Введите ваше сообщение..."
+                            autocomplete="off"
+                            maxlength="500"
+                        >
+                        <button type="submit" id="send-btn">
+                            <i class="fas fa-paper-plane"></i> Отправить
+                        </button>
+                    </div>
+                    <div class="input-hint">
+                        <i class="fas fa-lightbulb"></i>
+                        Пишите естественно, как в обычном диалоге. ИИ адаптируется под ваш стиль.
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="game-controls">
+    <button id="save-game-btn" class="control-btn">
+        <i class="fas fa-save"></i> Сохранить игру
+    </button>
+    <button id="new-game-btn" class="control-btn">
+        <i class="fas fa-redo"></i> Новая игра
+    </button>
+</div>
+
+<script>
+// Инициализация переменных
+const gameState = {{ game_state|tojson }};
+let gameStartTime = new Date('{{ game_state.start_time }}');
+
+// Обновление времени игры
+function updateGameTime() {
+    const now = new Date();
+    const diff = Math.floor((now - gameStartTime) / 1000);
+    const minutes = Math.floor(diff / 60);
+    const seconds = diff % 60;
+    document.getElementById('game-time').textContent =
+        `${minutes}:${seconds.toString().padStart(2, '0')}`;
+}
+
+setInterval(updateGameTime, 1000);
+updateGameTime();
+</script>
+{% endblock %}
